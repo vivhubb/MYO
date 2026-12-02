@@ -147,6 +147,45 @@ def osw_window(samples):
     return osw_windows
 
 
+# ====================== HELPER FUNCTION ======================
+# function to get all values for one channel
+def get_channel_values(window, channel):
+    channel_values = []
+    for sample in window:
+        # collect values and add to channel_values list
+        channel_values.append(sample[channel])
+    # convert to NumPy array
+    np_channel_values = np.array(channel_values)
+
+    return np_channel_values
+
+
+# ====================== CALCULATION FUNCTIONS ======================
+# function to calculate Mean Absolute Value (MAV)
+def calculate_mav(window):
+    mav_results = []
+
+    # for all channels (8)
+    for channel in range(8):
+        np_channel_values = get_channel_values(window, channel)
+        # calculate MAV and add values to mav_results list
+        mav_results.append(np.mean(abs(np_channel_values)))
+
+    return mav_results
+
+# function to calculate Root Mean Square (RMS)
+def calculate_rms(window):
+    rms_results = []
+
+    # for all channels (8)
+    for channel in range(8):
+        np_channel_values = get_channel_values(window, channel)
+        # calculate RMS and add values to rem_results list
+        rms_results.append(np.sqrt(np.mean(np_channel_values**2)))
+
+    return rms_results
+
+
 # ====================== MAIN ======================
 def main():
     # combine and clean session csv files
