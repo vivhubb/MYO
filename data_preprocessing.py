@@ -1,5 +1,6 @@
 import csv
 from pathlib import Path
+import numpy as np
 
 
 # ====================== VARIABLES ======================
@@ -26,11 +27,7 @@ combined_headers = ["timestamp","name","session","label","phase","repetition","f
 # feature csv headers
 features_headers = ["name", "session", "label", "repetition", 
                     "01_mav", "02_mav", "03_mav", "04_mav", "05_mav", "06_mav", "07_mav", "08_mav", 
-                    "01_rms", "02_rms", "03_rms", "04_rms", "05_rms", "06_rms", "07_rms", "08_rms",
-                    "01_iemg", "02_iemg", "03_iemg", "04_iemg", "05_iemg", "06_iemg", "07_iemg", "08_iemg",
-                    "01_var", "02_var", "03_var", "04_var", "05_var", "06_var", "07_var", "08_var",
-                    "01_wl", "02_wl", "03_wl", "04_wl", "05_wl", "06_wl", "07_wl", "08_wl",
-                    "01_zc", "02_zc", "03_zc", "04_zc", "05_zc", "06_zc", "07_zc", "08_zc"]
+                    "01_rms", "02_rms", "03_rms", "04_rms", "05_rms", "06_rms", "07_rms", "08_rms"]
 
 # path to combined csv
 combined_path = Path("data/combined_data.csv")
@@ -74,15 +71,89 @@ def create_feature_csv(filepath):
         # write headers into the csv file
         csv_writer.writerow(features_headers)
 
+
+# ====================== GROUP DATA ======================
+# function to group combined data samples by name, session, label, and repetition
+def group_samples():
+    group_details = ["name", "session", "label", "repetition"]
+    channels = ["ch_01","ch_02","ch_03","ch_04","ch_05","ch_06","ch_07","ch_08"]
+
+    groups = []
+    previous_details = None
+
+    with open(combined_path, newline="") as combinedcsv:
+        reader = csv.DictReader(combinedcsv)
+
+        for row in reader:
+            # get name, session, lable, and repetition for this row
+            details = [row[column] for column in group_details]
+
+            # start a new group when any of the details change
+            if details != previous_details:
+                samples = []     # holds all collected rows
+                groups.append((details, samples))
+                previous_details = details
+
+                # get the 8 channel readings for this row
+                sample = []     # holds 1 row
+                for channel in channels:
+                    value = float(row[channel])
+                    sample.append(value)
+
+                # add sample to the group
+                samples.append(sample)
+
+    return groups
+
+
 # ====================== SLIDING WINDOWS ======================
 # non-overlapping sliding window
+def nsw_window(samples):
+    nsw_window_length = 40
+    nsw_window = []
+    nsw_windows = []
+
+    for sample in samples:
+        # add samples to the sliding window
+        nsw_window.append(sample)
+
+        # if window has 40 samples
+        if len(nsw_window) == nsw_window_length:
+            # add completed window to the windows list
+            nsw_windows.append(nsw_window)
+            # clear window for the next 40 samples (no overlap)
+            nsw_window = []
+
+    return nsw_windows
 
 # overlapping sliding window
+def osw_window(samples):
+    osw_window_length = 40
+    osw_overlap = 20
+    osw_window = []
+    osw_windows = []
+    
+    for sample in samples:
+        # add samples to the sliding window
+        osw_window.append(sample)
+    
+        # if window has 40 samples
+        if len(osw_window) == osw_window_length:
+            # add completed window to the windows list
+            osw_windows.append(osw_window)
+            # clear half the window (50% overlap)
+            osw_window = osw_window[osw_overlap:]
+    
+    return osw_windows
+
 
 # ====================== MAIN ======================
 def main():
+    # combine and clean session csv files
     combine_cleaned_csv()
+    # create csv file for non-overlapping sliding window features
     create_feature_csv(nsw_path)
+    # create csv file for overlapping sliding window features
     create_feature_csv(osw_path)
 
 
