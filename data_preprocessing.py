@@ -59,7 +59,7 @@ def read_sessions(session_file):
 
             details = [row["name"], row["session"], row["label"], row["repetition"]]
 
-            # start new sample list when gesture or repetition changes
+            # start new sample list when details change
             if details != previous_details:
                 samples = []
                 groups.append((details, samples))
@@ -183,27 +183,22 @@ def main():
     # create csv file for overlapping sliding window features
     create_feature_csv(osw_path)
 
-    group_id = 1
-
-    for session_file in session_files:
+    # group by session
+    for group_id, session_file in enumerate(session_files, start=1):
         groups = read_sessions(session_file)
 
-        # group by session
-        for group_id, session_file in enumerate(session_files):
-            groups = read_sessions(session_file)
+        # create windows sepaartely for each gesture
+        for details, samples in groups:
+            # insert group id in the first column
+            details_with_id = [group_id] + details
 
-            # create windows sepaartely for each gesture
-            for details, samples in groups:
-                # insert group id in the first column
-                details_with_id = [group_id] + details
+            # create NSW windows and write features
+            nsw_windows = nsw_window(samples)
+            write_calculated_features(nsw_path, details_with_id, nsw_windows)
 
-                # create NSW windows and write features
-                nsw_windows = nsw_window(samples)
-                write_calculated_features(nsw_path, details_with_id, nsw_windows)
-
-                # create OSW windows and write features
-                osw_windows = osw_window(samples)
-                write_calculated_features(osw_path, details_with_id, osw_windows)
+            # create OSW windows and write features
+            osw_windows = osw_window(samples)
+            write_calculated_features(osw_path, details_with_id, osw_windows)
 
             group_id += 1
 
